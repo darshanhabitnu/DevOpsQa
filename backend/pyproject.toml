@@ -1,0 +1,16 @@
+[project]
+name = "devqa-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115", "uvicorn[standard]>=0.30", "sqlalchemy>=2.0", "alembic>=1.13",
+  "psycopg[binary]>=3.2", "celery[redis]>=5.4", "redis>=5", "pydantic-settings>=2.4",
+  "argon2-cffi>=23.1", "pyjwt>=2.9", "cryptography>=43", "httpx>=0.27", "pyyaml>=6", "email-validator>=2",
+]
+[project.optional-dependencies]
+dev = ["pytest>=8", "respx>=0.21"]
+[tool.setuptools.packages.find]
+include = ["app*"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["e2e: needs real GitHub credentials"]
