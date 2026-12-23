@@ -57,6 +57,6 @@ def test_unknown_repo_404(setup):
 def test_pull_request_event_updates_pr_and_builds_head(setup, session):
     client, calls = setup
     pr = {"action": "opened", "repository": {"full_name": "o/r"},
-          "pull_request": {"number": 5, "title": "T", "state": "open", "head": {"sha": "def456"}}}
+          "pull_request": {"number": 5, "title": "T", "state": "open", "head": {"sha": "def456", "repo": {"full_name": "o/r"}}}}
     assert _post(client, pr, event="pull_request").status_code == 200
     assert session.query(Build).filter_by(commit_sha="def456").count() == 1

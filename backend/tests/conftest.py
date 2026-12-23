@@ -3,6 +3,7 @@ import os
 os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://devqa:devqa@localhost:5432/devqa_test"
 )
+os.environ["ALLOW_INSECURE_DEFAULTS"] = "1"
 import pytest
 from alembic import command
 from alembic.config import Config

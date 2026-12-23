@@ -31,3 +31,10 @@ cd ../frontend && npm test
 - The worker mounts the Docker socket: treat the worker host as trusted infrastructure. Untrusted repo code runs only inside containers with memory/CPU/pids limits, dropped capabilities and (for tests) no network. `docker build` of an untrusted Dockerfile only has a memory limit; run on a dedicated host.
 - Tokens are Fernet-encrypted at rest and redacted from build logs.
 - Not for production yet: no HTTPS termination, no rate limiting, JWT in localStorage.
+
+## Startup safety and operations
+- The API and worker **refuse to start** with default/placeholder/short secrets (`JWT_SECRET`, `WEBHOOK_SECRET` >= 32 chars, valid `SECRET_KEY_FERNET`). Tests set `ALLOW_INSECURE_DEFAULTS=1`; never set it in a real deployment.
+- On worker start, builds stuck in `running` past their time budget are marked `error`, and `queued` builds are re-enqueued.
+- Pull requests from forks are **not built** (untrusted code). Tag pushes are ignored.
+- Postgres/Redis are published on 127.0.0.1 only. Build `RUN` steps have network access (needed for package installs): run the worker on a dedicated host, don't expose Postgres/Redis beyond loopback.
+- Don't run the compose worker and the pytest e2e worker at the same time: they share one Redis queue.

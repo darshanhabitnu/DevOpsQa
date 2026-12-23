@@ -2,11 +2,11 @@ services:
   postgres:
     image: postgres:16
     environment: {POSTGRES_USER: devqa, POSTGRES_PASSWORD: devqa, POSTGRES_DB: devqa}
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     healthcheck: {test: ["CMD-SHELL","pg_isready -U devqa"], interval: 3s, retries: 20}
   redis:
     image: redis:7
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"]
   api:
     build: ./backend
     env_file: .env

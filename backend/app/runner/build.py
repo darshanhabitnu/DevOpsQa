@@ -16,16 +16,20 @@ def _now() -> datetime:
 def execute(build_id: int) -> None:
     """Clone, docker build, record real result; on success run the repo's tests."""
     with SessionLocal() as s:
+        claimed = s.query(Build).filter(Build.id == build_id, Build.status == "queued").update(
+            {"status": "running", "started_at": _now(), "log": ""})
+        s.commit()
+        if not claimed:  # already running/finished (redelivery or recovery): never run twice
+            return
         b = s.get(Build, build_id)
         repo = s.get(Repository, b.repo_id)
-        token = decrypt(repo.encrypted_token)
-        clone_url = repo.config_json.get("clone_url") or f"https://github.com/{repo.full_name}.git"
-        b.status, b.started_at, b.log = "running", _now(), ""
-        s.commit()
+        token = ""
         work = Path(settings.BUILD_WORKDIR) / f"build-{b.id}"
         logs: list[str] = []
         status, timed_out = "error", False
         try:
+            token = decrypt(repo.encrypted_token)
+            clone_url = repo.config_json.get("clone_url") or f"https://github.com/{repo.full_name}.git"
             shutil.rmtree(work, ignore_errors=True)
             work.parent.mkdir(parents=True, exist_ok=True)
             git_env = {"GIT_TERMINAL_PROMPT": "0"}
@@ -46,7 +50,7 @@ def execute(build_id: int) -> None:
                 logs.append("Dockerfile not found in repository root")
                 raise RuntimeError("Dockerfile not found")
             tag = f"devqa/build-{b.id}:{b.commit_sha[:7]}"
-            r = sandbox.run(["docker", "build", "--memory", "1g", "-t", tag, "."], workdir=work,
+            r = sandbox.run(["docker", "build", "--memory", "1g", "--cpu-quota", "100000", "-t", tag, "."], workdir=work,
                             timeout=settings.BUILD_TIMEOUT)
             logs.append(r.output)
             timed_out = r.timed_out

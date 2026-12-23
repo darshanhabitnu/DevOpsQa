@@ -54,7 +54,10 @@ def connect(body: Connect, session: Session = Depends(get_session),
         info = gh.get_repo(body.full_name)
     except GitHubError as e:
         raise HTTPException(400, str(e))
-    repo = Repository(full_name=body.full_name, default_branch=info.get("default_branch", "main"),
+    canonical = info.get("full_name", body.full_name)
+    if session.query(Repository).filter_by(full_name=canonical).first():
+        raise HTTPException(409, "Repository already connected")
+    repo = Repository(full_name=canonical, default_branch=info.get("default_branch", "main"),
                       encrypted_token=encrypt(body.token), webhook_secret=secrets.token_hex(24))
     session.add(repo); session.commit()
     warning = None

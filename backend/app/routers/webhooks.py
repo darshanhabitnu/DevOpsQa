@@ -28,7 +28,10 @@ def _ensure_build(session: Session, repo: Repository, sha: str) -> None:
     except IntegrityError:
         session.rollback()
         return
-    enqueue_build(b.id)
+    try:
+        enqueue_build(b.id)
+    except Exception:  # queue unavailable: build stays "queued"; recovery re-enqueues on worker start
+        pass
 
 
 @router.post("/webhooks/github")
@@ -52,7 +55,9 @@ async def github(request: Request, session: Session = Depends(get_session)):
         sha = payload.get("after")
         if not hc or not sha or set(sha) == {"0"}:  # branch deletion
             return {"status": "ignored"}
-        branch = payload.get("ref", "").removeprefix("refs/heads/")
+        if not payload.get("ref", "").startswith("refs/heads/"):  # tags etc.
+            return {"status": "ignored"}
+        branch = payload["ref"].removeprefix("refs/heads/")
         files = sorted(set(hc.get("added", []) + hc.get("modified", []) + hc.get("removed", [])))
         if not session.query(Commit).filter_by(repo_id=repo.id, sha=sha).first():
             session.add(Commit(repo_id=repo.id, sha=sha, message=hc.get("message", ""),
@@ -69,6 +74,9 @@ async def github(request: Request, session: Session = Depends(get_session)):
             session.add(PullRequest(repo_id=repo.id, number=p["number"], title=p["title"],
                                     state=p["state"], head_sha=p["head"]["sha"]))
         session.commit()
+        head_repo = ((p["head"].get("repo") or {}).get("full_name") or "").lower()
+        if head_repo != repo.full_name.lower():  # fork PR: never run untrusted fork code
+            return {"status": "ok", "build": "skipped: fork"}
         if payload.get("action") in ("opened", "synchronize", "reopened"):
             _ensure_build(session, repo, p["head"]["sha"])
     else:

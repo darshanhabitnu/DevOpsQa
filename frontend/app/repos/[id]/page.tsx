@@ -43,7 +43,7 @@ function RepoDetail({ params }: { params: Promise<{ id: string }> }) {
       {builds.length === 0 && <p className="mb-6 text-gray-500">No builds yet. Push a commit to trigger one.</p>}
       {log && <pre className="mb-6 max-h-96 overflow-auto rounded bg-black p-3 text-xs text-green-200">{log.log}{log.test_log ? `\n--- tests ---\n${log.test_log}` : ""}</pre>}
       <h2 className="mb-2 font-semibold">Pull requests</h2>
-      <ul className="mb-6 rounded border bg-white text-sm">{pulls.map((p) => <li key={p.number} className="border-b p-2">#{p.number} {p.title} <StatusBadge status={p.state === "open" ? "running" : "queued"} /></li>)}</ul>
+      <ul className="mb-6 rounded border bg-white text-sm">{pulls.map((p) => <li key={p.number} className="border-b p-2">#{p.number} {p.title} <span className="text-gray-500">({p.state})</span></li>)}</ul>
       <h2 className="mb-2 font-semibold">Commits</h2>
       <ul className="rounded border bg-white text-sm">{commits.map((c) => <li key={c.sha} className="border-b p-2"><span className="font-mono">{c.sha.slice(0, 7)}</span> {c.message.split("\n")[0]} <span className="text-gray-500">— {c.author} ({c.changed_files.length} files)</span></li>)}</ul>
     </Shell>
